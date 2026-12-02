@@ -34,7 +34,13 @@ public class RatCacheFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
         builder.UseSetting("RatCache:EncryptionKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
         builder.UseSetting("RatCache:PurgeIntervalMinutes", "0");
+        // Tests create far more than 10 anonymous pastes from one "IP", so lift the limit (NFR-3.6)
+        // unless a test class (RateLimitTests) asks for the real default.
+        if (AnonymousPastesPerWindow is { } limit)
+            builder.UseSetting("RatCache:RateLimit:AnonymousPastesPerWindow", limit.ToString());
     }
+
+    protected virtual int? AnonymousPastesPerWindow => 100_000;
 
     // A client with its own cookie jar. https, because the session cookie is Secure-only.
     public HttpClient NewClient() => CreateClient(new WebApplicationFactoryClientOptions

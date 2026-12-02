@@ -41,7 +41,7 @@ All remote branches are merged into `main`. Both test suites pass: 78 .NET tests
 ### Should
 
 5. [ ] **Daily database backup (NFR-5.3).** It's only a Could, but it takes about 10 minutes (`sqlite3 .backup` plus cron). Set it up as soon as the server exists, before any new migration runs on real data.
-6. [ ] **Rate limiting (NFR-3.6).** Allow 10 anonymous pastes per minute per IP, using ASP.NET's built-in rate limiter. It comes after deploying because behind the proxy it needs the forwarded client IP. Without it, every request looks like it comes from the proxy.
+6. [x] **Rate limiting (NFR-3.6).** Allow 10 anonymous pastes per minute per IP, using ASP.NET's built-in rate limiter. It comes after deploying because behind the proxy it needs the forwarded client IP. Without it, every request looks like it comes from the proxy.
 7. [ ] **Lockout after 5 failed sign-ins (NFR-2.3).** This changes the database schema. Decide now whether you'll do any of the Coulds that also need new columns: a disabled flag (FR-7.2), a burn-after-reading flag (FR-3.4) and a delete-token hash (FR-2.8). If you will, put them all in this one migration.
 8. [ ] **Phone-width check (FR-5.3).** Check every page at 360 px. The my pastes table and the row of three dropdowns on the home page are the likely trouble spots.
 9. [ ] **Load test (NFR-5.1).** Test with 50 concurrent users and check that 95% of create and view requests take under 500 ms. Run it against the deployed server once the features are in, so you measure the final build.
