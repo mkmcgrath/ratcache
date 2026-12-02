@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using RatCache.Web.Components;
 using RatCache.Web.Controllers;
@@ -38,6 +39,16 @@ builder.Services.AddScoped<PasteService>();               // FR-2.x
 // 5 MB registered paste cap (NFR-3.1); PasteService still enforces the real limit.
 builder.Services.Configure<FormOptions>(o => o.ValueLengthLimit = PasteService.RegisteredMaxBytes + 1024 * 1024);
 
+// NFR-3.6: 10 anonymous pastes per minute per IP (Services/AnonymousPasteRateLimit.cs).
+builder.Services.AddAnonymousPasteRateLimit();
+
+// Behind the reverse proxy (Caddy/nginx on the same server) the app only sees the proxy's address.
+// Trust X-Forwarded-For/-Proto from the proxy so the rate limiter sees the real client IP and
+// redirects use https. Only loopback proxies are trusted by default; if the proxy is on another
+// machine, add its address to KnownProxies/KnownNetworks here. Never trust these headers from anyone.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+
 // Sign-in: session cookie for the web, Bearer API token for the CLI (Services/AuthenticationSetup.cs).
 builder.Services.AddRatCacheAuth();
 
@@ -53,6 +64,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // ---- HTTP pipeline ----
+app.UseForwardedHeaders(); // first, so everything after sees the real client IP and scheme
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -74,6 +86,7 @@ app.UseHttpsRedirection();
 app.UseRouting(); // after the status-code pages above, so /not-found can be re-routed
 app.UseRatCacheAuthentication(); // UseAuthentication + reject bad API tokens
 app.UseAuthorization();
+app.UseRateLimiter(); // NFR-3.6: after authentication, so signed-in users are not limited
 app.UseAntiforgery();
 
 app.MapStaticAssets();
