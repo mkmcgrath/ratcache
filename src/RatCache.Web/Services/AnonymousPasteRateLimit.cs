@@ -46,7 +46,7 @@ public static class AnonymousPasteRateLimit
                     QueueLimit = 0, // over the limit: reject right away, don't make the client wait
                 });
             });
-            options.OnRejected = OnRejectedAsync;
+            options.OnRejected = (context, ct) => OnRejectedAsync(context, windowSeconds, ct);
         });
         return services;
     }
@@ -76,14 +76,16 @@ public static class AnonymousPasteRateLimit
         return new IPAddress(bytes).ToString() + "/64";
     }
 
-    private static async ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken ct)
+    private static async ValueTask OnRejectedAsync(OnRejectedContext context, int windowSeconds, CancellationToken ct)
     {
         var response = context.HttpContext.Response;
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-        {
-            var seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
-            response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
+        // The sliding-window limiter doesn't say when a permit frees up (only the fixed-window and
+        // token-bucket limiters attach RetryAfter). Fall back to the whole window: by then every
+        // counted paste has slid out, so the client is guaranteed to get through.
+        var seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+            ? (int)Math.Ceiling(retryAfter.TotalSeconds)
+            : windowSeconds;
+        response.Headers.RetryAfter = Math.Max(1, seconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         const string message = "Too many pastes. Wait a minute and try again, or sign in.";
         if (response.StatusCode != StatusCodes.Status429TooManyRequests)
