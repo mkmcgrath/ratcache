@@ -119,6 +119,24 @@ nav a:first-child strong {
     font-weight: 800;
 }
 
+/* Rat logo, top left: links to the rat game. */
+nav .rat-game-link {
+    display: flex;
+    line-height: 0;
+    border-radius: 50%;
+    transition: transform 0.15s;
+}
+
+nav .rat-game-link:hover,
+nav .rat-game-link:focus-visible {
+    transform: scale(1.15) rotate(-8deg);
+}
+
+/* The rat's black outline disappears on the dark page, so give it a light backing. */
+html[data-theme="dark"] nav .rat-game-link {
+    background: #e6edf3;
+}
+
 nav [data-theme-toggle] {
     min-height: 40px;
     margin-left: auto;

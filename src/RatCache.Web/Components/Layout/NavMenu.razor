@@ -1,4 +1,8 @@
 <nav>
+    @* The rat game is a separate app behind Caddy at /game/, so skip Blazor's enhanced navigation. *@
+    <a href="/game/" class="rat-game-link" data-enhance-nav="false" title="Play the rat game">
+        <img src="@Assets["images/rat_icon.png"]" alt="Play the rat game" width="40" height="40" />
+    </a>
     <NavLink href="" Match="NavLinkMatch.All"><strong>ratcache</strong></NavLink>
     <NavLink href="recent">recent</NavLink>
     <NavLink href="my">my pastes</NavLink>
