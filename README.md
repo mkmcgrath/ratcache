@@ -10,7 +10,7 @@ ratcache is a simple, open source pastebin. Paste text or code, get a short link
 - Optional account, so you can list, edit and delete your own pastes
 - Dark theme
 
-> **Status:** early development. The web app and CLI work locally. Hosted deployment isn't set up yet, so for now you run your own copy.
+> **Status:** v1.0. Live at <https://ratcache.cloud>. To use it from the terminal, install the CLI ([below](#install-the-ratcache-command)) and point it at the live site with `export RATCACHE_URL=https://ratcache.cloud`.
 
 ## Contents
 
@@ -21,7 +21,8 @@ ratcache is a simple, open source pastebin. Paste text or code, get a short link
 5. [Using the CLI](#using-the-cli)
 6. [Admins](#admins)
 7. [Development](#development)
-8. [Contributing](#contributing)
+8. [Deployment](#deployment)
+9. [Contributing](#contributing)
 
 ## What you need
 
@@ -31,6 +32,8 @@ ratcache is a simple, open source pastebin. Paste text or code, get a short link
 - [pipx](https://pipx.pypa.io/) (recommended for installing the CLI)
 
 Check with `dotnet --list-sdks` and `python3 --version`.
+
+Once these are installed, setting up takes a few minutes. On 2026-12-04 we timed a fresh clone, starting from an empty NuGet cache. Following this README up to a CLI paste took about 1 minute, and running both test suites took another 35 seconds. Installing the .NET SDK itself is the slowest part.
 
 ## Run the server
 
@@ -152,7 +155,7 @@ Options for create and edit:
 | `--visibility` | `public`, `unlisted` (link only) or `private` (login needed, only you can see it) |
 | `--expire` | `10m`, `1h`, `1d`, `1w`, `1mo`, `never` |
 
-Size limits: 1 MB for anonymous pastes, 5 MB when signed in.
+Size limits: 1 MB for anonymous pastes, 5 MB when signed in. Anonymous users can create up to 10 pastes per minute from one IP address. Over that, the server returns `429` with a `Retry-After` header. Signed-in users have no limit.
 
 Results (links, text) go to stdout and messages and errors go to stderr, so `ratcache get` and `ratcache file.txt` work in pipes. Exit status: 0 success, 1 failure (including "not signed in"), 2 bad usage.
 
@@ -194,6 +197,29 @@ Troubleshooting:
 - **Port 5097 in use:** stop the other copy (`pkill -x RatCache.Web`) or use `--urls http://localhost:PORT` with `--no-launch-profile`, and set `RATCACHE_URL` to match.
 - **CLI says "could not reach http://…":** check the server is running with `ratcache ping`, and that `RATCACHE_URL` isn't pointing somewhere else.
 - **CLI says your saved login was rejected:** the token was revoked or the database was reset. Run `ratcache login` again.
+
+## Deployment
+
+The live site (<https://ratcache.cloud>) runs on an UpCloud Linux server:
+
+- **App:** a framework-dependent `dotnet publish` build, run as the systemd service `ratcache`. It listens only on `127.0.0.1`. The server has the .NET runtime but not the SDK, so build on your own machine and copy the output over:
+
+  ```bash
+  dotnet publish src/RatCache.Web -c Release -o publish
+  # rsync publish/ to the server, swap it in, then: systemctl restart ratcache
+  ```
+
+- **Reverse proxy:** Caddy terminates HTTPS with an automatic Let's Encrypt certificate (TLS 1.2 or later), redirects HTTP to HTTPS, and forwards requests to the app. The app trusts `X-Forwarded-For` and `X-Forwarded-Proto` only from a proxy on the same machine. That is how the rate limiter sees each visitor's real IP address.
+- **Configuration:** set these as environment variables in the service's environment file. Keep that file out of git and readable only by root.
+
+  | Variable | What |
+  |---|---|
+  | `RatCache__EncryptionKey` | 32 random bytes, base64 (`openssl rand -base64 32`). Back it up separately: pastes can't be decrypted without it. |
+  | `ConnectionStrings__Default` | `Data Source=/var/lib/ratcache/ratcache.db` (a fixed path outside the app folder, so a redeploy can't touch the data) |
+  | `RatCache__AdminUsernames__0` | an admin's username (add `__1`, `__2`, … for more) |
+  | `ASPNETCORE_URLS` | `http://127.0.0.1:<port>` the proxy forwards to |
+
+- **Database:** migrations run automatically when the app starts. Back up the `.db` file before deploying a build that adds a migration.
 
 ## Contributing
 

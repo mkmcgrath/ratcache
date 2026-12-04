@@ -27,7 +27,8 @@ public class RateLimitTests
 
         var blocked = await CreateAsync(client);
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
-        Assert.True(blocked.Headers.Contains("Retry-After"));
+        // The sliding-window limiter gives no exact time, so the app says to wait the whole window.
+        Assert.Equal(TimeSpan.FromSeconds(60), blocked.Headers.RetryAfter?.Delta);
         var body = (await blocked.Content.ReadFromJsonAsync<ErrorBody>())!;
         Assert.Equal("rate_limited", body.Error);
         Assert.False(string.IsNullOrWhiteSpace(body.Message));
