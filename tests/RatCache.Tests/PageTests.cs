@@ -35,6 +35,19 @@ public partial class PageTests(RatCacheFactory factory) : IClassFixture<RatCache
         Assert.Contains("js/theme.js", html);
     }
 
+    [Fact]
+    public async Task SharedNavigation_RatLogoLinksToGame()
+    {
+        var client = factory.NewClient();
+        var html = await client.GetStringAsync("/");
+
+        Assert.Matches("<a href=\"/game/\"[^>]*data-enhance-nav=\"false\"", html);
+        var logo = Regex.Match(html, "src=\"(/?images/rat_icon[^\"]*\\.png)\"");
+        Assert.True(logo.Success, "rat logo <img> missing from nav");
+        var response = await client.GetAsync("/" + logo.Groups[1].Value.TrimStart('/'));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private static async Task<string> CreatePasteAsync(HttpClient client, string content, string visibility = "public")
     {
         var response = await PostFormAsync(client, "/", "new-paste", new()
