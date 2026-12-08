@@ -354,6 +354,11 @@ class LoginTests(CliTestCase):
         self.assertEqual(code, main.EXIT_ERROR)
         self.assertIn("signed in to", err)
 
+    def test_live_site_used_with_no_env_or_login(self):
+        with mock.patch.dict(os.environ):
+            del os.environ["RATCACHE_URL"]
+            self.assertEqual(client.base_url(), "https://ratcache.cloud")
+
     def test_saved_server_used_without_env(self):
         self.login()
         with mock.patch.dict(os.environ):

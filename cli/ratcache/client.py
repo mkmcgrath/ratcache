@@ -12,8 +12,8 @@ from dataclasses import dataclass
 
 from ratcache import config
 
-# Override with: export RATCACHE_URL=https://your-server
-DEFAULT_URL = "http://localhost:5097"
+# The live site. For another server: export RATCACHE_URL=http://localhost:5097
+DEFAULT_URL = "https://ratcache.cloud"
 TIMEOUT = 30
 
 
@@ -41,7 +41,7 @@ class Response:
 
 
 def base_url() -> str:
-    """RATCACHE_URL if set, else the server you last logged in to, else localhost."""
+    """RATCACHE_URL if set, else the server you last logged in to, else ratcache.cloud."""
     url = os.environ.get("RATCACHE_URL") or config.load().get("url") or DEFAULT_URL
     return url.rstrip("/")
 
