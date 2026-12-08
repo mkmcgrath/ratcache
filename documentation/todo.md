@@ -14,7 +14,7 @@ Both test suites pass: 98 .NET tests and 42 CLI tests. The site is live at <http
 - **Web pages (FR-5.1, 5.2, 5.4):** home, paste view, edit, my pastes and account, plus a dark theme.
 - **CLI (FR-6.1 to 6.6):** every command in §5.3, plus `ping`.
 - **Admin (FR-7.1):** list usernames in `RatCache:AdminUsernames` (env var `RatCache__AdminUsernames__0`) and restart. Admins can delete any paste.
-- **Deployment (NFR-1.1, 1.3):** UpCloud server, Caddy with Let's Encrypt (HTTP redirects to HTTPS), the encryption key in an environment file outside the repo, a fixed database path, a systemd service and forwarded-headers middleware. Described in the README's Deployment section.
+- **Deployment (NFR-1.1, 1.3):** UpCloud server, Caddy with Let's Encrypt (HTTP redirects to HTTPS), the encryption key in an environment file outside the repo, a fixed database path, a systemd service and forwarded-headers middleware. Described in the Deployment section of `development.md`.
 - **Security and errors:**
   - AES-256-GCM encryption, with the key kept outside the database (NFR-1.2, 1.3).
   - No paste content or passwords in logs (NFR-1.4).
@@ -27,7 +27,7 @@ Both test suites pass: 98 .NET tests and 42 CLI tests. The site is live at <http
   - 10 anonymous pastes per minute per IP, returning a 429 with `Retry-After` and the JSON error body (NFR-3.6).
   - Error handling: JSON error bodies, the same not-found page for missing, expired and private pastes, request IDs in logs, and CLI errors on stderr (NFR-4.1 to 4.5).
   - 10-character random paste IDs (NFR-5.2).
-- **Maintainability (NFR-6.1, 6.2):** the README covers local setup, the CLI and deployment. A fresh clone took about 1 minute to set up when we timed it on 2026-12-04. Every API endpoint has tests.
+- **Maintainability (NFR-6.1, 6.2):** `development.md` covers local setup and deployment, and the README covers using the site and the CLI. A fresh clone took about 1 minute to set up when we timed it on 2026-12-04. Every API endpoint has tests.
 - **Repo cleanup:** the `out/` publish folder and the stray `rate-limiting.patch` were removed from git.
 - **Rat logo:** the nav logo links to the rat game at `/game/`.
 
